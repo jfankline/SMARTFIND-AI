@@ -1,0 +1,135 @@
+# ai-service/matching_service.py
+import torch
+import numpy as np
+from transformers import AutoTokenizer, AutoModel
+from PIL import Image
+import torchvision.transforms as transforms
+from sentence_transformers import SentenceTransformer
+import faiss
+from typing import Dict, List, Tuple
+import asyncio
+import aiohttp
+import json
+
+class SmartFindAIMatcher:
+    def __init__(self):
+        # Initialize NLP model for text descriptions
+        self.text_model = SentenceTransformer('all-MiniLM-L6-v2')
+        
+        # Initialize image recognition model (ResNet50)
+        self.image_model = torch.hub.load('pytorch/vision:v0.10.0', 'resnet50', pretrained=True)
+        self.image_model.eval()
+        
+        # Image preprocessing
+        self.image_transform = transforms.Compose([
+            transforms.Resize(256),
+            transforms.CenterCrop(224),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
+        
+        # FAISS index for similarity search
+        self.index = faiss.IndexFlatL2(768)  # 768-dim embeddings
+        
+    def extract_text_features(self, text: str) -> np.ndarray:
+        """Extract features from text description using BERT"""
+        embedding = self.text_model.encode(text)
+        return embedding
+    
+    def extract_image_features(self, image_path: str) -> np.ndarray:
+        """Extract features from image using ResNet"""
+        image = Image.open(image_path).convert('RGB')
+        image_tensor = self.image_transform(image).unsqueeze(0)
+        
+        with torch.no_grad():
+            features = self.image_model(image_tensor)
+        
+        return features.numpy().flatten()
+    
+    def calculate_similarity(self, text_features: np.ndarray, image_features: np.ndarray) -> float:
+        """Calculate similarity between text and image features"""
+        # Normalize vectors
+        text_norm = text_features / np.linalg.norm(text_features)
+        image_norm = image_features / np.linalg.norm(image_features)
+        
+        # Cosine similarity
+        similarity = np.dot(text_norm, image_norm)
+        
+        # Convert to percentage
+        return float((similarity + 1) / 2 * 100)
+    
+    def extract_keywords(self, text: str) -> List[str]:
+        """Extract keywords from text description"""
+        # Simple keyword extraction (can be enhanced with spaCy)
+        stop_words = {'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for'}
+        words = text.lower().split()
+        keywords = [w for w in words if w not in stop_words and len(w) > 3]
+        
+        # Add color detection
+        colors = ['red', 'blue', 'green', 'yellow', 'black', 'white', 'brown', 'grey']
+        detected_colors = [c for c in colors if c in text.lower()]
+        
+        return list(set(keywords + detected_colors))
+    
+    def match_items(self, lost_item: Dict, found_item: Dict) -> Dict:
+        """Main matching function combining all features"""
+        
+        # Extract features
+        text_features = self.extract_text_features(lost_item['description'])
+        image_features = self.extract_image_features(found_item['image_path'])
+        
+        # Calculate similarity
+        similarity_score = self.calculate_similarity(text_features, image_features)
+        
+        # Extract and compare keywords
+        lost_keywords = set(self.extract_keywords(lost_item['description']))
+        found_keywords = set(self.extract_keywords(found_item['description']))
+        
+        keyword_overlap = len(lost_keywords.intersection(found_keywords))
+        keyword_score = (keyword_overlap / max(len(lost_keywords), len(found_keywords))) * 100
+        
+        # Category match bonus
+        category_bonus = 20 if lost_item['category'] == found_item['category'] else 0
+        
+        # Calculate final confidence score
+        final_score = (similarity_score * 0.6) + (keyword_score * 0.3) + (category_bonus * 0.1)
+        
+        return {
+            'confidence': round(final_score, 2),
+            'similarity_score': round(similarity_score, 2),
+            'keyword_score': round(keyword_score, 2),
+            'matched_keywords': list(lost_keywords.intersection(found_keywords)),
+            'category_match': lost_item['category'] == found_item['category']
+        }
+    
+    async def process_new_match(self, lost_item_id: str = None, found_item_id: str = None):
+        """Async processing of new items for matching"""
+        # Fetch from database and run matching
+        # If confidence > 80%, create match record and trigger notification
+        pass
+
+# Flask API for AI service
+from flask import Flask, request, jsonify
+app = Flask(__name__)
+matcher = SmartFindAIMatcher()
+
+@app.route('/api/match', methods=['POST'])
+def match():
+    data = request.json
+    result = matcher.match_items(data['lost_item'], data['found_item'])
+    return jsonify(result)
+
+@app.route('/api/extract-features', methods=['POST'])
+def extract_features():
+    data = request.json
+    if 'text' in data:
+        features = matcher.extract_text_features(data['text'])
+    elif 'image_path' in data:
+        features = matcher.extract_image_features(data['image_path'])
+    else:
+        return jsonify({'error': 'Invalid input'}), 400
+    
+    return jsonify({'features': features.tolist()})
+
+if __name__ == '__main__':
+    app.run(port=5001)

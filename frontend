@@ -1,0 +1,45 @@
+// frontend/src/App.jsx
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { NotificationProvider } from './contexts/NotificationContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import Navbar from './components/Navbar';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+import ReportLost from './pages/ReportLost';
+import ReportFound from './pages/ReportFound';
+import Matches from './pages/Matches';
+import Chat from './pages/Chat';
+import Leaderboard from './pages/Leaderboard';
+import Profile from './pages/Profile';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <NotificationProvider>
+          <div className="min-h-screen bg-gray-50">
+            <Navbar />
+            <div className="container mx-auto px-4 py-8">
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/report-lost" element={<ProtectedRoute><ReportLost /></ProtectedRoute>} />
+                <Route path="/report-found" element={<ProtectedRoute><ReportFound /></ProtectedRoute>} />
+                <Route path="/matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
+                <Route path="/chat/:matchId" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+                <Route path="/leaderboard" element={<Leaderboard />} />
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              </Routes>
+            </div>
+          </div>
+        </NotificationProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;

@@ -1,0 +1,13 @@
+# .env
+DATABASE_URL=postgresql://smartfind_user:smartfind_password@localhost:5432/smartfind
+JWT_SECRET=your_super_secret_jwt_key_here
+FIREBASE_PROJECT_ID=smartfind-campus
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk@smartfind-campus.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYour private key here\n-----END PRIVATE KEY-----\n"
+EMAIL_USER=noreply@smartfind.com
+EMAIL_PASS=your_email_password
+TWILIO_SID=your_twilio_sid
+TWILIO_AUTH_TOKEN=your_twilio_auth_token
+AI_SERVICE_URL=http://localhost:5001
+REDIS_URL=redis://localhost:6379
+FRONTEND_URL=http://localhost:3000

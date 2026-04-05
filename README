@@ -1,0 +1,72 @@
+SmartFind is an intelligent, full-stack lost-and-found system designed specifically for university campuses. Leveraging cutting-edge AI technologies including Computer Vision and Natural Language Processing, SmartFind automatically matches lost item descriptions with found item images, significantly increasing the recovery rate of lost belongings while gamifying the process to encourage community participation.
+ Tech Stack
+Frontend
+Framework: React 18 with Hooks
+
+Routing: React Router v6
+
+Styling: TailwindCSS
+
+State Management: Context API + React Query
+
+HTTP Client: Axios
+
+Real-time: Socket.io-client
+
+UI Components: HeadlessUI, Heroicons
+
+Backend
+Runtime: Node.js 18+
+
+Framework: Express.js
+
+Database: PostgreSQL 15
+
+ORM: Prisma
+
+Authentication: JWT + bcrypt
+
+Validation: Joi
+
+File Upload: Multer
+
+Caching: Redis
+
+Rate Limiting: express-rate-limit
+
+AI/ML Service
+Framework: Python 3.9+
+
+Image Recognition: PyTorch + ResNet50
+
+NLP: Sentence Transformers (BERT-based)
+
+Similarity Search: FAISS
+
+API Framework: Flask
+
+Image Processing: Pillow, OpenCV
+
+DevOps & Infrastructure
+Containerization: Docker & Docker Compose
+
+Reverse Proxy: Nginx
+
+CI/CD: GitHub Actions
+
+Monitoring: PM2 + LogDNA
+
+📋 Prerequisites
+Node.js 18+ and npm/yarn
+
+Python 3.9+
+
+PostgreSQL 15+
+
+Redis 7+
+
+Docker and Docker Compose (optional)
+
+Firebase account (for notifications)
+
+Twilio account (optional, for SMS)

@@ -1,0 +1,66 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: smartfind
+      POSTGRES_USER: smartfind_user
+      POSTGRES_PASSWORD: smartfind_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://smartfind_user:smartfind_password@postgres:5432/smartfind
+      JWT_SECRET: your_jwt_secret_here
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+
+  ai-service:
+    build: ./ai-service
+    ports:
+      - "5001:5001"
+    environment:
+      MODEL_CACHE_DIR: /models
+    volumes:
+      - ./ai-service:/app
+      - model_cache:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api
+      REACT_APP_WS_URL: ws://localhost:5000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  uploads:
+  model_cache:

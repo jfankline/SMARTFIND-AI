@@ -1,0 +1,6 @@
+smartfind/
+├── frontend/
+├── backend/
+├── ai-service/
+├── docker-compose.yml
+└── README.md

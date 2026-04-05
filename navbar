@@ -1,0 +1,54 @@
+// frontend/src/components/Navbar.jsx
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { Search, Trophy, User, LogOut } from 'lucide-react';
+
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <nav className="bg-white shadow-md">
+      <div className="container mx-auto px-4">
+        <div className="flex justify-between items-center h-16">
+          <Link to="/" className="flex items-center space-x-2">
+            <Search className="text-blue-600" size={28} />
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              SmartFind
+            </span>
+          </Link>
+
+          {user ? (
+            <div className="flex items-center space-x-6">
+              <Link to="/leaderboard" className="flex items-center space-x-1 text-gray-600 hover:text-blue-600">
+                <Trophy size={20} />
+                <span>Leaderboard</span>
+              </Link>
+              <Link to="/profile" className="flex items-center space-x-1 text-gray-600 hover:text-blue-600">
+                <User size={20} />
+                <span>{user.name}</span>
+              </Link>
+              <button onClick={handleLogout} className="flex items-center space-x-1 text-gray-600 hover:text-red-600">
+                <LogOut size={20} />
+                <span>Logout</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-x-4">
+              <Link to="/login" className="text-gray-600 hover:text-blue-600">Login</Link>
+              <Link to="/register" className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                Register
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}

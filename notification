@@ -1,0 +1,112 @@
+// backend/services/notificationService.js
+const admin = require('firebase-admin');
+const nodemailer = require('nodemailer');
+const twilio = require('twilio');
+const { PrismaClient } = require('@prisma/client');
+
+const prisma = new PrismaClient();
+
+// Initialize Firebase
+admin.initializeApp({
+  credential: admin.credential.applicationDefault(),
+  projectId: process.env.FIREBASE_PROJECT_ID
+});
+
+// Email transporter
+const emailTransporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
+
+// Twilio client for SMS
+const twilioClient = twilio(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
+
+async function sendNotification(userId, notification) {
+  try {
+    // Store in database
+    const dbNotification = await prisma.notification.create({
+      data: {
+        userId,
+        type: notification.type,
+        title: notification.title,
+        content: notification.content,
+        data: notification.data || {}
+      }
+    });
+    
+    // Get user details
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    
+    // Send in-app notification via Firebase
+    if (user.fcmToken) {
+      await admin.messaging().send({
+        token: user.fcmToken,
+        notification: {
+          title: notification.title,
+          body: notification.content
+        },
+        data: notification.data || {}
+      });
+    }
+    
+    // Send email for important notifications
+    if (['MATCH_FOUND', 'CLAIM_REQUEST'].includes(notification.type)) {
+      await emailTransporter.sendMail({
+        from: 'SmartFind <noreply@smartfind.com>',
+        to: user.email,
+        subject: notification.title,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px;">
+            <h2>${notification.title}</h2>
+            <p>${notification.content}</p>
+            ${notification.data?.matchId ? `
+              <a href="${process.env.FRONTEND_URL}/matches/${notification.data.matchId}" 
+                 style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+                View Match
+              </a>
+            ` : ''}
+            <hr>
+            <p style="color: #666; font-size: 12px;">SmartFind - Campus Lost & Found System</p>
+          </div>
+        `
+      });
+    }
+    
+    return dbNotification;
+  } catch (error) {
+    console.error('Failed to send notification:', error);
+    return null;
+  }
+}
+
+async function sendMatchNotification(matchId) {
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    include: {
+      lostItem: { include: { user: true } },
+      foundItem: { include: { user: true } }
+    }
+  });
+  
+  if (!match || match.confidence < 80) return;
+  
+  // Notify both parties
+  await sendNotification(match.lostItem.userId, {
+    type: 'MATCH_FOUND',
+    title: 'Potential Match Found!',
+    content: `We found a potential match for your lost item "${match.lostItem.title}" with ${match.confidence}% confidence.`,
+    data: { matchId, confidence: match.confidence }
+  });
+  
+  await sendNotification(match.foundItem.userId, {
+    type: 'MATCH_FOUND',
+    title: 'Your Found Item Matched!',
+    content: `Someone lost an item that matches your found "${match.foundItem.title}" with ${match.confidence}% confidence.`,
+    data: { matchId, confidence: match.confidence }
+  });
+}
+
+module.exports = { sendNotification, sendMatchNotification };
